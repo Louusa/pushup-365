@@ -499,6 +499,7 @@ def record_pushup_session(
 
     conn = get_connection()
     try:
+        conn.execute("BEGIN IMMEDIATE")
         existing_row = conn.execute(
             "SELECT COALESCE(SUM(reps), 0) AS total FROM pushup_sessions WHERE user_id = ? AND challenge_date = ?",
             (user_id, challenge_date),

@@ -14,6 +14,23 @@ import { createGroupsView } from "./views/groups.js";
 
 const ACTIVE_GROUP_KEY = "pushup365_active_group_id";
 
+let googleIdentityScript;
+
+function loadGoogleIdentityServices() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (!googleIdentityScript) {
+    googleIdentityScript = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Impossible de charger la connexion Google."));
+      document.head.appendChild(script);
+    });
+  }
+  return googleIdentityScript;
+}
+
 class App {
   constructor() {
     this.user = null;
@@ -190,11 +207,9 @@ class App {
               </button>
             </form>
 
-            <div class="auth-divider"><span>ou tester immédiatement</span></div>
-
-            <button type="button" class="btn btn--outline btn--block" id="btn-demo-login">
-              ⚡ Entrer avec le compte Démo (avec groupe d'amis)
-            </button>
+            <div class="auth-divider"><span>ou continuer avec</span></div>
+            <div class="google-signin" id="google-signin-button"></div>
+            <div class="form-msg form-msg--error" id="google-auth-error" role="status"></div>
           </div>
         </div>
       `;
@@ -242,27 +257,63 @@ class App {
         }
       });
 
-      root.querySelector("#btn-demo-login")?.addEventListener("click", async () => {
-        try {
-          const res = await apiFetch("/api/auth/demo", { method: "POST", body: {} });
-          setStoredToken(res.token);
-          this.user = res.user;
-          this.groups = res.groups || [];
-          this.activeGroupId = this.groups[0]?.id || null;
-          if (this.pendingJoinCode) {
-            await this._handlePendingJoinWhileLoggedIn();
-          } else {
-            this.currentTab = "calendar";
-          }
-          this.renderShell();
-        } catch (err) {
-          const errEl = root.querySelector("#auth-error");
-          if (errEl) errEl.textContent = err.message;
-        }
-      });
+      this.setupGoogleSignIn(root);
     };
 
     draw();
+  }
+
+  async setupGoogleSignIn(root) {
+    const container = root.querySelector("#google-signin-button");
+    const errorEl = root.querySelector("#google-auth-error");
+    if (!container) return;
+
+    try {
+      const { google_client_id: clientId } = await apiFetch("/api/auth/config");
+      if (!clientId) {
+        errorEl.textContent = "La connexion Google n'est pas configurée sur le serveur.";
+        return;
+      }
+      await loadGoogleIdentityServices();
+      if (!container.isConnected) return;
+
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: async ({ credential }) => {
+          errorEl.textContent = "";
+          try {
+            const res = await apiFetch("/api/auth/google", {
+              method: "POST",
+              body: { credential, joinCode: this.pendingJoinCode },
+            });
+            setStoredToken(res.token);
+            this.user = res.user;
+            this.groups = res.groups || [];
+            this.activeGroupId = this.groups[0]?.id || null;
+            if (this.pendingJoinCode) {
+              this.currentTab = "groups";
+              this.pendingJoinCode = "";
+              this.pendingJoinGroup = null;
+              this._clearJoinParamFromUrl();
+            } else {
+              this.currentTab = "calendar";
+            }
+            this.renderShell();
+          } catch (err) {
+            errorEl.textContent = err.message;
+          }
+        },
+      });
+      window.google.accounts.id.renderButton(container, {
+        theme: "outline",
+        size: "large",
+        text: "continue_with",
+        shape: "rectangular",
+        width: Math.min(320, container.clientWidth || 320),
+      });
+    } catch (err) {
+      if (errorEl.isConnected) errorEl.textContent = err.message;
+    }
   }
 
   renderHeaderGroupBadge() {

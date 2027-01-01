@@ -15,10 +15,17 @@ Application web complète pour relever le défi de **1 pompe le 1er janvier, 2 l
   - **Semaines vertes** : lorsqu'une semaine complète est validée, toute la ligne/semaine passe au vert.
   - Statistiques : jours réussis, pourcentage de réussite, jours restants, séries et semaines validées.
 - **Comptes & Multi-groupes d'amis** :
+  - Inscription et connexion par identifiant/mot de passe ou avec Google.
   - Crée plusieurs groupes de défi et compare le **taux de réussite** des membres en direct.
   - Rejoins ou invite via **lien direct (`/?join=CODE`)**, **code à 6 chiffres/lettres**, ou **QR Code** (généré hors-ligne + scanner caméra/image intégré).
 
 ## Démarrage
+
+Pour activer la connexion Google, configure l'identifiant client OAuth Web dans `.env` :
+
+```bash
+GOOGLE_CLIENT_ID=ton-identifiant-client.apps.googleusercontent.com
+```
 
 ```bash
 ./start.sh
