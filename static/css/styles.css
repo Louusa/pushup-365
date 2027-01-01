@@ -470,6 +470,12 @@ select {
   background: var(--border);
 }
 
+.google-signin {
+  display: flex;
+  justify-content: center;
+  min-height: 40px;
+}
+
 /* Status Pills & Progress */
 .status-pill {
   display: inline-flex;

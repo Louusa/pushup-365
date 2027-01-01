@@ -119,6 +119,15 @@ class PushUpAppTest(unittest.TestCase):
         )
         self.assertEqual(st, 200)
 
+        st, manipulated_target = self._req(
+            "/api/sessions",
+            "POST",
+            {"date": "2027-01-02", "reps": 3, "start_date": "2026-12-01"},
+            token=tok2,
+        )
+        self.assertEqual(st, 400)
+        self.assertIn("ne peux pas dépasser", manipulated_target["error"])
+
         # 4. Complete Week 1 of 2027 (Fri Jan 1 = 1, Sat Jan 2 = 2, Sun Jan 3 = 3)
         # Do Jan 3 in TWO sessions (morning + evening) and verify exact timestamps!
         for day, reps, ts in [
@@ -154,6 +163,14 @@ class PushUpAppTest(unittest.TestCase):
             {"date": "2027-01-15", "reps": 10, "validated_at": "2027-01-15T19:15:00+01:00"},
             token=tok1,
         )
+        st, over_limit = self._req(
+            "/api/sessions",
+            "POST",
+            {"date": "2027-01-15", "reps": 1},
+            token=tok1,
+        )
+        self.assertEqual(st, 400)
+        self.assertIn("ne peux pas faire plus", over_limit["error"])
 
         # 5. Fetch Calendar for Jan 2027 with today=2027-01-15
         st, cal = self._req(

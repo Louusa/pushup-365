@@ -382,7 +382,27 @@ class PushUpHandler(BaseHTTPRequestHandler):
                 avg_bottom_angle = body.get("avg_bottom_angle")
                 duration_sec = int(body.get("duration_sec", 0))
                 validated_at = body.get("validated_at")
-                start_date = str(body.get("start_date") or "2027-01-01")
+                start_date = "2027-01-01"
+                group_id_raw = body.get("group_id")
+                if group_id_raw is not None:
+                    try:
+                        group_id = int(group_id_raw)
+                    except (TypeError, ValueError) as exc:
+                        raise ValueError("Groupe invalide.") from exc
+                    if not db.is_user_in_group(user["id"], group_id):
+                        self._send_json(
+                            {"error": "Tu ne fais pas partie de ce groupe."},
+                            status=HTTPStatus.FORBIDDEN,
+                        )
+                        return
+                    group = db.get_group_by_id(group_id)
+                    if not group:
+                        self._send_json(
+                            {"error": "Groupe introuvable."},
+                            status=HTTPStatus.NOT_FOUND,
+                        )
+                        return
+                    start_date = group["start_date"]
 
                 session = db.record_pushup_session(
                     user_id=user["id"],

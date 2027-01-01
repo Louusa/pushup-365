@@ -329,7 +329,7 @@ export function createCameraView({ getActiveGroupId, onSessionSaved }) {
           avg_bottom_angle: counter.getAvgBottomAngle(),
           duration_sec: durationSec,
           validated_at: localTimestampISO(new Date()),
-          start_date: daySummary?.start_date || "2027-01-01",
+          group_id: getActiveGroupId(),
         },
       });
       daySummary = res.summary;
